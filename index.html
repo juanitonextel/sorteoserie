@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Sorteo de Cartones</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            gap: 10px;
+        }
+
+        .nav-tab {
+            padding: 12px 24px;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .nav-tab.active {
+            background: #fff;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .nav-tab:hover {
+            transform: translateY(-2px);
+        }
+
+        .section {
+            display: none;
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            color: #333;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            color: #333;
+        }
+
+        .numbers-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 5px;
+            margin: 20px 0;
+            max-width: 500px;
+        }
+
+        .number-cell {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .number-cell:hover {
+            background: #f0f0f0;
+        }
+
+        .number-cell.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .number-cell.drawn {
+            background: #ff4757;
+            color: white;
+            border-color: #ff4757;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .carton {
+            background: white;
+            border: 3px solid #333;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px;
+            display: inline-block;
+            min-width: 300px;
+        }
+
+        .carton-header {
+            text-align: center;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .carton-numbers {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+            gap: 8px;
+            height: 200px;
+        }
+
+        .carton-number {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #333;
+            font-weight: bold;
+            font-size: 16px;
+            border-radius: 4px;
+        }
+
+        .carton-number.marked {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .sorteo-display {
+            text-align: center;
+            padding: 30px;
+        }
+
+        .current-number {
+            font-size: 4rem;
+            font-weight: bold;
+            color: #ff4757;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .drawn-numbers {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .drawn-number {
+            width: 40px;
+            height: 40px;
+            background: #ff4757;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .volume-control, .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cartones-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .winner-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+        }
+
+        .winner-modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .winner-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+        }
+
+        .winner-content h2 {
+            color: #ff4757;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.9);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .welcome-page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #667eea 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .welcome-container {
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .welcome-content {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            animation: fadeInUp 1s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .welcome-logo {
+            margin-bottom: 30px;
+        }
+
+        .logo-circle {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            animation: pulse-logo 2s infinite;
+        }
+
+        @keyframes pulse-logo {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .logo-icon {
+            font-size: 3rem;
+            color: white;
+        }
+
+        .welcome-title {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .welcome-subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+
+        .welcome-features {
+            display: flex;
+            justify-content: space-around;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .feature-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin: 10px;
+        }
+
+        .feature-icon {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            width: 60px;
+            height: 60px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .login-form {
+            margin: 30px 0;
+        }
+
+        .login-form .form-group {
+            margin-bottom: 25px;
+            text-align: left;
+        }
+
+        .login-form label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #555;
+            font-size: 1.1rem;
+        }
+
+        .login-form input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.9);
+            text-align: center;
+            letter-spacing: 2px;
+            font-weight: bold;
+        }
+
+        .login-form input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            background: white;
+        }
+
+        .serial-error {
+            color: #ff4757;
+            font-size: 14px;
+            margin-top: 8px;
+            display: none;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .serial-error.show {
+            display: block;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .btn-login {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px 30px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-login:active {
+            transform: translateY(0);
+        }
+
+        .btn-login:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .welcome-footer {
+            margin-top: 30px;
+            color: #666;
+        }
+
+        .welcome-footer p {
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .welcome-footer small {
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .header-content h1, .header-content p {
+            margin: 0;
+        }
+
+        .btn-logout {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            color: #333;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsividad para móviles */
+        @media (max-width: 768px) {
+            .welcome-title {
+                font-size: 1.5rem;
+            }
+            
+            .welcome-subtitle {
+                font-size: 1rem;
+            }
+            
+            .welcome-features {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .feature-item {
+                width: 200px;
+                margin: 10px 0;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+                gap: 15px;
+            }
+            
+            .nav-tabs {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .nav-tab {
+                margin: 5px;
+                padding: 10px 15px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Página de Bienvenida -->
+    <div id="welcomePage" class="welcome-page">
+        <div class="welcome-container">
+            <div class="welcome-content">
+                <div class="welcome-logo">
+                    <div class="logo-circle">
+                        <span class="logo-icon">🎱</span>
+                    </div>
+                </div>
+                
+                <h1 class="welcome-title">Sistema de Sorteo de Cartones</h1>
+                <p class="welcome-subtitle">Plataforma profesional para sorteos y juegos de azar</p>
+                
+                <div class="welcome-features">
+                    <div class="feature-item">
+                        <span class="feature-icon">🎫</span>
+                        <span>Gestión de Cartones</span>
+                    </div>
+                    <div class="feature-item">
+                        <span class="feature-icon">🎲</span>
+                        <span>Sorteos en Vivo</span>
+                    </div>
+                    <div class="feature-item">
+                        <span class="feature-icon">📱</span>
+                        <span>Integración WhatsApp</span>
+                    </div>
+                </div>
+
+                <div class="login-form">
+                    <div class="form-group">
+                        <label for="serialInput">Ingrese el Serial de Acceso:</label>
+                        <input type="password" id="serialInput" placeholder="••••••••••" maxlength="20">
+                        <div class="serial-error" id="serialError">Serial incorrecto. Intente nuevamente.</div>
+                    </div>
+                    
+                    <button class="btn-login" onclick="validarSerial()">
+                        <span class="login-text">Ingresar al Sistema</span>
+                        <span class="login-loading" style="display: none;">
+                            <span class="loading"></span>
+                            Verificando...
+                        </span>
+                    </button>
+                </div>
+
+                <div class="welcome-footer">
+                    <p>Sistema seguro y confiable para sorteos profesionales</p>
+                    <small>© 2024 Sistema de Sorteo de Cartones - Versión 1.0</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aplicación Principal -->
+    <div id="mainApp" class="container" style="display: none;">
+        <div class="header">
+            <div class="header-content">
+                <h1>🎱 Sistema de Sorteo de Cartones</h1>
+                <p>Genere, personalice y sortee cartones de manera profesional</p>
+                <button class="btn-logout" onclick="cerrarSesion()">🚪 Cerrar Sesión</button>
+            </div>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showSection('crear')">Crear Cartón</button>
+            <button class="nav-tab" onclick="showSection('cartones')">Ver Cartones</button>
+            <button class="nav-tab" onclick="showSection('sorteo')">Sorteo</button>
+            <button class="nav-tab" onclick="showSection('admin')">Administración</button>
+        </div>
+
+        <!-- Sección Crear Cartón -->
+        <div id="crear" class="section active">
+            <h2>🎫 Crear Nuevo Cartón</h2>
+            
+            <div class="form-group">
+                <label>Nombre del Jugador:</label>
+                <input type="text" id="nombreJugador" placeholder="Ingrese nombre completo">
+            </div>
+
+            <div class="form-group">
+                <label>Número de Celular:</label>
+                <input type="tel" id="celularJugador" placeholder="+56 9 1234 5678">
+            </div>
+
+            <div class="form-group">
+                <label>Fecha del Juego:</label>
+                <input type="date" id="fechaJuego">
+            </div>
+
+            <div class="form-group">
+                <label>Valor por Cartón (CLP):</label>
+                <input type="number" id="valorCarton" placeholder="1000" min="100">
+            </div>
+
+            <div class="form-group">
+                <label>Selección de Números:</label>
+                <button class="btn" onclick="mostrarSeleccionManual()">Elegir Manualmente</button>
+                <button class="btn btn-secondary" onclick="generarNumerosAutomaticos()">Generar Automático</button>
+            </div>
+
+            <div id="seleccionManual" style="display: none;">
+                <p>Seleccione 15 números del 1 al 90 (Seleccionados: <span id="contadorSeleccionados">0</span>/15)</p>
+                <div class="numbers-grid" id="numbersGrid"></div>
+            </div>
+
+            <div id="numerosSeleccionados" style="margin: 20px 0;"></div>
+
+            <div class="form-group">
+                <button class="btn" onclick="guardarCarton()">💾 Guardar Cartón</button>
+                <button class="btn btn-secondary" onclick="exportarExcel()">📊 Exportar a Excel</button>
+                <button class="btn btn-secondary" onclick="enviarWhatsApp()">📱 Enviar por WhatsApp</button>
+            </div>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalCartones">0</div>
+                    <p>Total Cartones</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalRecaudado">$0</div>
+                    <p>Total Recaudado</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sección Ver Cartones -->
+        <div id="cartones" class="section">
+            <h2>🎫 Cartones Creados</h2>
+            <div class="cartones-grid" id="cartonesGrid"></div>
+        </div>
+
+        <!-- Sección Sorteo -->
+        <div id="sorteo" class="section">
+            <h2>🎲 Sorteo en Vivo</h2>
+            
+            <div class="sorteo-display">
+                <div>
+                    <h3>¡Buena suerte a todos los participantes!</h3>
+                    <p>Sorteo <span id="sorteoActual">1</span> de 12</p>
+                </div>
+
+                <div class="current-number" id="numeroActual">-</div>
+                
+                <div class="controls">
+                    <button class="btn" id="btnIniciarSorteo" onclick="iniciarSorteo()">▶️ Iniciar Sorteo</button>
+                    <button class="btn btn-danger" id="btnDetenerSorteo" onclick="detenerSorteo()" disabled>⏹️ Detener</button>
+                    
+                    <div class="volume-control">
+                        <label>🔊 Volumen:</label>
+                        <input type="range" id="volumenControl" min="0" max="100" value="50" onchange="ajustarVolumen()">
+                    </div>
+                    
+                    <div class="speed-control">
+                        <label>⚡ Velocidad (seg):</label>
+                        <select id="velocidadSorteo">
+                            <option value="1000">1</option>
+                            <option value="2000">2</option>
+                            <option value="3000" selected>3</option>
+                            <option value="4000">4</option>
+                            <option value="5000">5</option>
+                            <option value="6000">6</option>
+                            <option value="7000">7</option>
+                            <option value="8000">8</option>
+                            <option value="9000">9</option>
+                            <option value="10000">10</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="drawn-numbers" id="numerossorteados"></div>
+
+                <div class="numbers-grid" id="sorteoGrid"></div>
+            </div>
+        </div>
+
+        <!-- Sección Administración -->
+        <div id="admin" class="section">
+            <h2>⚙️ Administración</h2>
+            
+            <div class="form-group">
+                <button class="btn btn-danger" onclick="resetearJuego()">🗑️ Resetear Juego Completo</button>
+                <button class="btn" onclick="exportarResultados()">📊 Exportar Resultados</button>
+                <button class="btn btn-secondary" onclick="enviarResultados()">📱 Enviar Resultados</button>
+            </div>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="adminTotalCartones">0</div>
+                    <p>Total Cartones</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="adminTotalJugadores">0</div>
+                    <p>Total Jugadores</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="adminRecaudacion">$0</div>
+                    <p>Recaudación Total</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="adminSorteoActual">1</div>
+                    <p>Sorteo Actual</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Ganador -->
+    <div id="winnerModal" class="winner-modal">
+        <div class="winner-content">
+            <h2>🎉 ¡GANADOR!</h2>
+            <div id="ganadorInfo"></div>
+            <button class="btn" onclick="cerrarModalGanador()">Continuar</button>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let cartones = [];
+        let numerosSeleccionados = [];
+        let sorteoEnCurso = false;
+        let numerosSorteados = [];
+        let sorteoActual = 1;
+        let intervalSorteo;
+        let synth = window.speechSynthesis;
+        let sesionIniciada = false;
+
+        // Seriales válidos para acceder al sistema
+        const SERIALES_VALIDOS = [
+            'ADMIN2024',
+            'SORTEO123',
+            'MASTER999',
+            'JUEGO2024',
+            'CARTON456'
+        ];
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            verificarSesion();
+            inicializarApp();
+            document.getElementById('fechaJuego').value = new Date().toISOString().split('T')[0];
+            
+            // Evento para Enter en el campo de serial
+            document.getElementById('serialInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    validarSerial();
+                }
+            });
+        });
+
+        function verificarSesion() {
+            const sesionGuardada = localStorage.getItem('sesionSorteo');
+            if (sesionGuardada === 'activa') {
+                mostrarApp();
+            } else {
+                mostrarBienvenida();
+            }
+        }
+
+        function validarSerial() {
+            const serialInput = document.getElementById('serialInput');
+            const serial = serialInput.value.trim().toUpperCase();
+            const btnLogin = document.querySelector('.btn-login');
+            const errorDiv = document.getElementById('serialError');
+            
+            if (!serial) {
+                mostrarError('Por favor ingrese un serial');
+                return;
+            }
+
+            // Mostrar loading
+            btnLogin.disabled = true;
+            btnLogin.querySelector('.login-text').style.display = 'none';
+            btnLogin.querySelector('.login-loading').style.display = 'inline-flex';
+
+            // Simular validación (en producción sería una consulta al servidor)
+            setTimeout(() => {
+                if (SERIALES_VALIDOS.includes(serial)) {
+                    // Serial válido
+                    localStorage.setItem('sesionSorteo', 'activa');
+                    localStorage.setItem('serialActual', serial);
+                    sesionIniciada = true;
+                    
+                    // Animación de éxito
+                    btnLogin.style.background = 'linear-gradient(135deg, #2ed573, #7bed9f)';
+                    btnLogin.querySelector('.login-loading').innerHTML = '✅ Acceso Autorizado';
+                    
+                    setTimeout(() => {
+                        mostrarApp();
+                    }, 1500);
+                    
+                } else {
+                    // Serial inválido
+                    mostrarError('Serial incorrecto. Contacte al administrador.');
+                    btnLogin.disabled = false;
+                    btnLogin.querySelector('.login-text').style.display = 'inline';
+                    btnLogin.querySelector('.login-loading').style.display = 'none';
+                    
+                    // Limpiar campo
+                    serialInput.value = '';
+                    serialInput.focus();
+                }
+            }, 2000);
+        }
+
+        function mostrarError(mensaje) {
+            const errorDiv = document.getElementById('serialError');
+            errorDiv.textContent = mensaje;
+            errorDiv.classList.add('show');
+            
+            // Ocultar error después de 5 segundos
+            setTimeout(() => {
+                errorDiv.classList.remove('show');
+            }, 5000);
+        }
+
+        function mostrarBienvenida() {
+            document.getElementById('welcomePage').style.display = 'flex';
+            document.getElementById('mainApp').style.display = 'none';
+        }
+
+        function mostrarApp() {
+            document.getElementById('welcomePage').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            cargarDatos();
+            actualizarEstadisticas();
+        }
+
+        function cerrarSesion() {
+            if (sorteoEnCurso) {
+                if (!confirm('Hay un sorteo en curso. ¿Está seguro de cerrar la sesión?')) {
+                    return;
+                }
+                detenerSorteo();
+            }
+            
+            if (confirm('¿Está seguro de que desea cerrar la sesión?')) {
+                localStorage.removeItem('sesionSorteo');
+                localStorage.removeItem('serialActual');
+                sesionIniciada = false;
+                
+                // Resetear formulario de login
+                document.getElementById('serialInput').value = '';
+                const btnLogin = document.querySelector('.btn-login');
+                btnLogin.disabled = false;
+                btnLogin.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                btnLogin.querySelector('.login-text').style.display = 'inline';
+                btnLogin.querySelector('.login-loading').style.display = 'none';
+                
+                mostrarBienvenida();
+            }
+        }
+
+        function inicializarApp() {
+            generarGridNumeros();
+            generarGridSorteo();
+            actualizarEstadisticas();
+        }
+
+        function cargarDatos() {
+            const datosGuardados = localStorage.getItem('cartonesData');
+            if (datosGuardados) {
+                cartones = JSON.parse(datosGuardados);
+                actualizarEstadisticas();
+                mostrarCartones();
+            }
+        }
+
+        function guardarDatos() {
+            localStorage.setItem('cartonesData', JSON.stringify(cartones));
+        }
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(section => section.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+            
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (sectionId === 'cartones') {
+                mostrarCartones();
+            } else if (sectionId === 'admin') {
+                actualizarEstadisticasAdmin();
+            }
+        }
+
+        function generarGridNumeros() {
+            const grid = document.getElementById('numbersGrid');
+            grid.innerHTML = '';
+            
+            for (let i = 1; i <= 90; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'number-cell';
+                cell.textContent = i;
+                cell.onclick = () => seleccionarNumero(i, cell);
+                grid.appendChild(cell);
+            }
+        }
+
+        function generarGridSorteo() {
+            const grid = document.getElementById('sorteoGrid');
+            grid.innerHTML = '';
+            
+            for (let i = 1; i <= 90; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'number-cell';
+                cell.textContent = i;
+                cell.id = `sorteo-${i}`;
+                grid.appendChild(cell);
+            }
+        }
+
+        function mostrarSeleccionManual() {
+            document.getElementById('seleccionManual').style.display = 'block';
+            numerosSeleccionados = [];
+            document.getElementById('contadorSeleccionados').textContent = '0';
+            document.querySelectorAll('#numbersGrid .number-cell').forEach(cell => {
+                cell.classList.remove('selected');
+            });
+        }
+
+        function seleccionarNumero(numero, cell) {
+            if (numerosSeleccionados.includes(numero)) {
+                numerosSeleccionados = numerosSeleccionados.filter(n => n !== numero);
+                cell.classList.remove('selected');
+            } else if (numerosSeleccionados.length < 15) {
+                numerosSeleccionados.push(numero);
+                cell.classList.add('selected');
+            } else {
+                alert('Ya ha seleccionado 15 números');
+                return;
+            }
+            
+            document.getElementById('contadorSeleccionados').textContent = numerosSeleccionados.length;
+            mostrarNumerosSeleccionados();
+        }
+
+        function generarNumerosAutomaticos() {
+            numerosSeleccionados = [];
+            while (numerosSeleccionados.length < 15) {
+                const numero = Math.floor(Math.random() * 90) + 1;
+                if (!numerosSeleccionados.includes(numero)) {
+                    numerosSeleccionados.push(numero);
+                }
+            }
+            numerosSeleccionados.sort((a, b) => a - b);
+            mostrarNumerosSeleccionados();
+        }
+
+        function mostrarNumerosSeleccionados() {
+            const container = document.getElementById('numerosSeleccionados');
+            if (numerosSeleccionados.length > 0) {
+                const numerosOrdenados = organizarNumerosCarton(numerosSeleccionados);
+                container.innerHTML = `
+                    <h4>Números seleccionados:</h4>
+                    <div class="carton">
+                        <div class="carton-numbers">
+                            ${numerosOrdenados.map(num => `<div class="carton-number">${num || ''}</div>`).join('')}
+                        </div>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = '';
+            }
+        }
+
+        function organizarNumerosCarton(numeros) {
+            const sorted = [...numeros].sort((a, b) => a - b);
+            const grid = new Array(15).fill('');
+            
+            // Distribuir números en formato 3x5 con espacios
+            let index = 0;
+            for (let col = 0; col < 3; col++) {
+                for (let row = 0; row < 5; row++) {
+                    if (index < sorted.length) {
+                        grid[row * 3 + col] = sorted[index];
+                        index++;
+                    }
+                }
+            }
+            
+            return grid;
+        }
+
+        function guardarCarton() {
+            const nombre = document.getElementById('nombreJugador').value.trim();
+            const celular = document.getElementById('celularJugador').value.trim();
+            const fecha = document.getElementById('fechaJuego').value;
+            const valor = parseFloat(document.getElementById('valorCarton').value) || 0;
+
+            if (!nombre || !celular || !fecha || numerosSeleccionados.length !== 15 || valor <= 0) {
+                alert('Por favor complete todos los campos y seleccione exactamente 15 números');
+                return;
+            }
+
+            const serie = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`.toUpperCase();
+            
+            const carton = {
+                id: Date.now(),
+                serie: serie,
+                nombre: nombre,
+                celular: celular,
+                fecha: fecha,
+                numeros: [...numerosSeleccionados],
+                numerosOrdenados: organizarNumerosCarton(numerosSeleccionados),
+                valor: valor,
+                fechaCreacion: new Date().toISOString(),
+                marcados: new Array(15).fill(false)
+            };
+
+            cartones.push(carton);
+            guardarDatos();
+            actualizarEstadisticas();
+
+            // Limpiar formulario
+            document.getElementById('nombreJugador').value = '';
+            document.getElementById('celularJugador').value = '';
+            document.getElementById('valorCarton').value = '';
+            numerosSeleccionados = [];
+            document.getElementById('numerosSeleccionados').innerHTML = '';
+            document.getElementById('seleccionManual').style.display = 'none';
+            document.querySelectorAll('#numbersGrid .number-cell').forEach(cell => {
+                cell.classList.remove('selected');
+            });
+
+            alert(`Cartón guardado exitosamente!\nSerie: ${serie}`);
+        }
+
+        function actualizarEstadisticas() {
+            const totalCartones = cartones.length;
+            const totalRecaudado = cartones.reduce((sum, carton) => sum + carton.valor, 0);
+            
+            document.getElementById('totalCartones').textContent = totalCartones;
+            document.getElementById('totalRecaudado').textContent = `$${totalRecaudado.toLocaleString()}`;
+        }
+
+        function actualizarEstadisticasAdmin() {
+            const totalCartones = cartones.length;
+            const totalJugadores = new Set(cartones.map(c => c.celular)).size;
+            const recaudacion = cartones.reduce((sum, carton) => sum + carton.valor, 0);
+            
+            document.getElementById('adminTotalCartones').textContent = totalCartones;
+            document.getElementById('adminTotalJugadores').textContent = totalJugadores;
+            document.getElementById('adminRecaudacion').textContent = `$${recaudacion.toLocaleString()}`;
+            document.getElementById('adminSorteoActual').textContent = sorteoActual;
+        }
+
+        function mostrarCartones() {
+            const grid = document.getElementById('cartonesGrid');
+            grid.innerHTML = '';
+
+            cartones.forEach(carton => {
+                const cartonDiv = document.createElement('div');
+                cartonDiv.className = 'carton';
+                cartonDiv.innerHTML = `
+                    <div class="carton-header">
+                        <strong>Serie: ${carton.serie}</strong><br>
+                        <strong>${carton.nombre}</strong><br>
+                        ${carton.celular}<br>
+                        Fecha: ${carton.fecha}<br>
+                        Valor: $${carton.valor.toLocaleString()}
+                    </div>
+                    <div class="carton-numbers">
+                        ${carton.numerosOrdenados.map((num, index) => 
+                            `<div class="carton-number ${carton.marcados[index] ? 'marked' : ''}">${num || ''}</div>`
+                        ).join('')}
+                    </div>
+                `;
+                grid.appendChild(cartonDiv);
+            });
+        }
+
+        function iniciarSorteo() {
+            if (cartones.length === 0) {
+                alert('No hay cartones para sortear');
+                return;
+            }
+
+            sorteoEnCurso = true;
+            document.getElementById('btnIniciarSorteo').disabled = true;
+            document.getElementById('btnDetenerSorteo').disabled = false;
+
+            // Mensaje de buena suerte
+            hablar('¡Buena suerte a todos los participantes! Comenzamos el sorteo.');
+
+            setTimeout(() => {
+                continuarSorteo();
+            }, 3000);
+        }
+
+        function continuarSorteo() {
+            if (!sorteoEnCurso) return;
+
+            const velocidad = parseInt(document.getElementById('velocidadSorteo').value);
+            
+            intervalSorteo = setInterval(() => {
+                if (numerosSorteados.length >= 90) {
+                    detenerSorteo();
+                    return;
+                }
+
+                const numerosDisponibles = [];
+                for (let i = 1; i <= 90; i++) {
+                    if (!numerosSorteados.includes(i)) {
+                        numerosDisponibles.push(i);
+                    }
+                }
+
+                if (numerosDisponibles.length === 0) {
+                    detenerSorteo();
+                    return;
+                }
+
+                const numeroSorteado = numerosDisponibles[Math.floor(Math.random() * numerosDisponibles.length)];
+                numerosSorteados.push(numeroSorteado);
+
+                document.getElementById('numeroActual').textContent = numeroSorteado;
+                document.getElementById(`sorteo-${numeroSorteado}`).classList.add('drawn');
+
+                // Agregar a números sorteados
+                const drawnDiv = document.createElement('div');
+                drawnDiv.className = 'drawn-number';
+                drawnDiv.textContent = numeroSorteado;
+                document.getElementById('numerossorteados').appendChild(drawnDiv);
+
+                // Hablar el número
+                hablar(`Número ${numeroSorteado}`);
+
+                // Verificar ganadores
+                verificarGanadores(numeroSorteado);
+
+            }, velocidad);
+        }
+
+        function detenerSorteo() {
+            sorteoEnCurso = false;
+            clearInterval(intervalSorteo);
+            document.getElementById('btnIniciarSorteo').disabled = false;
+            document.getElementById('btnDetenerSorteo').disabled = true;
+        }
+
+        function verificarGanadores(numeroSorteado) {
+            cartones.forEach(carton => {
+                if (carton.numeros.includes(numeroSorteado)) {
+                    const index = carton.numerosOrdenados.indexOf(numeroSorteado);
+                    if (index !== -1) {
+                        carton.marcados[index] = true;
+                    }
+
+                    // Verificar cartón lleno
+                    const numerosCompletos = carton.marcados.filter(marcado => marcado).length;
+                    if (numerosCompletos === 15) {
+                        // Pausa el juego
+                        detenerSorteo();
+                        mostrarGanador(carton);
+                    }
+                }
+            });
+
+            guardarDatos();
+            mostrarCartones();
+        }
+
+        function mostrarGanador(cartonGanador) {
+            const modal = document.getElementById('winnerModal');
+            const info = document.getElementById('ganadorInfo');
+            
+            info.innerHTML = `
+                <h3>Cartón Ganador</h3>
+                <p><strong>Serie:</strong> ${cartonGanador.serie}</p>
+                <p><strong>Jugador:</strong> ${cartonGanador.nombre}</p>
+                <p><strong>Celular:</strong> ${cartonGanador.celular}</p>
+                <p><strong>Sorteo:</strong> ${sorteoActual} de 12</p>
+                <p><strong>Premio:</strong> $${cartonGanador.valor.toLocaleString()}</p>
+            `;
+            
+            modal.classList.add('show');
+            hablar(`¡Tenemos un ganador! ${cartonGanador.nombre} con el cartón serie ${cartonGanador.serie}`);
+        }
+
+        function cerrarModalGanador() {
+            document.getElementById('winnerModal').classList.remove('show');
+            
+            if (sorteoActual < 12) {
+                sorteoActual++;
+                document.getElementById('sorteoActual').textContent = sorteoActual;
+                
+                // Reiniciar para próximo sorteo
+                numerosSorteados = [];
+                document.getElementById('numerossorteados').innerHTML = '';
+                document.getElementById('numeroActual').textContent = '-';
+                
+                // Limpiar marcas de números sorteados
+                for (let i = 1; i <= 90; i++) {
+                    document.getElementById(`sorteo-${i}`).classList.remove('drawn');
+                }
+                
+                // Limpiar marcas en cartones
+                cartones.forEach(carton => {
+                    carton.marcados = new Array(15).fill(false);
+                });
+                
+                guardarDatos();
+                mostrarCartones();
+                
+                setTimeout(() => {
+                    alert(`Preparando sorteo ${sorteoActual} de 12...`);
+                }, 1000);
+            } else {
+                alert('¡Juego completado! Se han realizado todos los 12 sorteos.');
+                finalizarJuego();
+            }
+        }
+
+        function finalizarJuego() {
+            sorteoActual = 1;
+            numerosSorteados = [];
+            document.getElementById('sorteoActual').textContent = '1';
+            document.getElementById('numerossorteados').innerHTML = '';
+            document.getElementById('numeroActual').textContent = '-';
+            
+            // Limpiar grid de sorteo
+            for (let i = 1; i <= 90; i++) {
+                document.getElementById(`sorteo-${i}`).classList.remove('drawn');
+            }
+            
+            hablar('¡Juego finalizado! Gracias por participar.');
+        }
+
+        function hablar(texto) {
+            if (synth.speaking) {
+                synth.cancel();
+            }
+            
+            const utterance = new SpeechSynthesisUtterance(texto);
+            
+            // Configurar voz femenina en español
+            const voices = synth.getVoices();
+            const spanishVoice = voices.find(voice => 
+                voice.lang.includes('es') && voice.name.toLowerCase().includes('female')
+            ) || voices.find(voice => voice.lang.includes('es'));
+            
+            if (spanishVoice) {
+                utterance.voice = spanishVoice;
+            }
+            
+            utterance.lang = 'es-ES';
+            utterance.rate = 0.8;
+            utterance.pitch = 1.2;
+            utterance.volume = document.getElementById('volumenControl').value / 100;
+            
+            synth.speak(utterance);
+        }
+
+        function ajustarVolumen() {
+            // El volumen se aplica automáticamente en la función hablar()
+        }
+
+        function exportarExcel() {
+            if (cartones.length === 0) {
+                alert('No hay cartones para exportar');
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Serie,Nombre,Celular,Fecha,Valor,Numeros,Fecha_Creacion\n";
+            
+            cartones.forEach(carton => {
+                const numeros = carton.numeros.join('-');
+                csvContent += `${carton.serie},${carton.nombre},${carton.celular},${carton.fecha},${carton.valor},"${numeros}",${carton.fechaCreacion}\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `cartones_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            alert('Archivo Excel exportado exitosamente');
+        }
+
+        function enviarWhatsApp() {
+            const ultimoCarton = cartones[cartones.length - 1];
+            if (!ultimoCarton) {
+                alert('No hay cartones para enviar');
+                return;
+            }
+
+            const mensaje = `🎫 *CARTÓN DE SORTEO*
+📋 Serie: ${ultimoCarton.serie}
+👤 Jugador: ${ultimoCarton.nombre}
+📅 Fecha: ${ultimoCarton.fecha}
+💰 Valor: ${ultimoCarton.valor.toLocaleString()}
+🔢 Números: ${ultimoCarton.numeros.join(', ')}
+
+¡Buena suerte! 🍀`;
+
+            const numeroLimpio = ultimoCarton.celular.replace(/\D/g, '');
+            const url = `https://wa.me/${numeroLimpio}?text=${encodeURIComponent(mensaje)}`;
+            
+            window.open(url, '_blank');
+        }
+
+        function enviarResultados() {
+            if (cartones.length === 0) {
+                alert('No hay resultados para enviar');
+                return;
+            }
+
+            const totalRecaudado = cartones.reduce((sum, carton) => sum + carton.valor, 0);
+            const totalJugadores = new Set(cartones.map(c => c.celular)).size;
+            
+            const mensaje = `📊 *RESULTADOS DEL SORTEO*
+🎫 Total Cartones: ${cartones.length}
+👥 Total Jugadores: ${totalJugadores}
+💰 Total Recaudado: ${totalRecaudado.toLocaleString()}
+🎲 Sorteos Realizados: ${sorteoActual - 1} de 12
+📅 Fecha: ${new Date().toLocaleDateString()}
+
+¡Gracias por participar! 🎉`;
+
+            // Crear lista de todos los celulares
+            const celulares = [...new Set(cartones.map(c => c.celular))];
+            
+            celulares.forEach(celular => {
+                const numeroLimpio = celular.replace(/\D/g, '');
+                const url = `https://wa.me/${numeroLimpio}?text=${encodeURIComponent(mensaje)}`;
+                window.open(url, '_blank');
+            });
+        }
+
+        function exportarResultados() {
+            if (cartones.length === 0) {
+                alert('No hay resultados para exportar');
+                return;
+            }
+
+            const totalRecaudado = cartones.reduce((sum, carton) => sum + carton.valor, 0);
+            const totalJugadores = new Set(cartones.map(c => c.celular)).size;
+            
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "REPORTE DE RESULTADOS\n\n";
+            csvContent += `Total Cartones,${cartones.length}\n`;
+            csvContent += `Total Jugadores,${totalJugadores}\n`;
+            csvContent += `Total Recaudado,${totalRecaudado.toLocaleString()}\n`;
+            csvContent += `Sorteos Realizados,${sorteoActual - 1} de 12\n`;
+            csvContent += `Fecha,${new Date().toLocaleDateString()}\n\n`;
+            csvContent += "DETALLE DE CARTONES\n";
+            csvContent += "Serie,Nombre,Celular,Fecha,Valor,Numeros\n";
+            
+            cartones.forEach(carton => {
+                const numeros = carton.numeros.join('-');
+                csvContent += `${carton.serie},${carton.nombre},${carton.celular},${carton.fecha},${carton.valor},"${numeros}"\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `resultados_sorteo_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            alert('Resultados exportados exitosamente');
+        }
+
+        function resetearJuego() {
+            if (!confirm('¿Está seguro de que desea resetear todo el juego? Esta acción no se puede deshacer.')) {
+                return;
+            }
+
+            if (!confirm('Se borrarán TODOS los cartones y datos. ¿Confirma?')) {
+                return;
+            }
+
+            // Detener sorteo si está en curso
+            detenerSorteo();
+            
+            // Limpiar todas las variables
+            cartones = [];
+            numerosSeleccionados = [];
+            numerosSorteados = [];
+            sorteoActual = 1;
+            
+            // Limpiar localStorage
+            localStorage.removeItem('cartonesData');
+            
+            // Reiniciar interfaz
+            document.getElementById('numeroActual').textContent = '-';
+            document.getElementById('numerossorteados').innerHTML = '';
+            document.getElementById('sorteoActual').textContent = '1';
+            document.getElementById('cartonesGrid').innerHTML = '';
+            document.getElementById('numerosSeleccionados').innerHTML = '';
+            document.getElementById('seleccionManual').style.display = 'none';
+            
+            // Limpiar grids
+            document.querySelectorAll('#numbersGrid .number-cell').forEach(cell => {
+                cell.classList.remove('selected');
+            });
+            
+            for (let i = 1; i <= 90; i++) {
+                document.getElementById(`sorteo-${i}`).classList.remove('drawn');
+            }
+            
+            // Limpiar formulario
+            document.getElementById('nombreJugador').value = '';
+            document.getElementById('celularJugador').value = '';
+            document.getElementById('valorCarton').value = '';
+            document.getElementById('fechaJuego').value = new Date().toISOString().split('T')[0];
+            
+            // Actualizar estadísticas
+            actualizarEstadisticas();
+            actualizarEstadisticasAdmin();
+            
+            alert('Juego reseteado exitosamente');
+        }
+
+        // Función para imprimir cartón individual
+        function imprimirCarton(cartonId) {
+            const carton = cartones.find(c => c.id === cartonId);
+            if (!carton) return;
+
+            const ventanaImpresion = window.open('', '_blank');
+            ventanaImpresion.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Cartón ${carton.serie}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; margin: 20px; }
+                        .carton { border: 3px solid #000; padding: 20px; max-width: 400px; margin: 0 auto; }
+                        .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 15px; margin-bottom: 20px; }
+                        .numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+                        .number { border: 1px solid #000; height: 50px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; }
+                    </style>
+                </head>
+                <body>
+                    <div class="carton">
+                        <div class="header">
+                            <h2>CARTÓN DE SORTEO</h2>
+                            <p>Serie: ${carton.serie}</p>
+                            <p>Jugador: ${carton.nombre}</p>
+                            <p>Celular: ${carton.celular}</p>
+                            <p>Fecha: ${carton.fecha}</p>
+                            <p>Valor: ${carton.valor.toLocaleString()}</p>
+                        </div>
+                        <div class="numbers">
+                            ${carton.numerosOrdenados.map(num => `<div class="number">${num || ''}</div>`).join('')}
+                        </div>
+                    </div>
+                </body>
+                </html>
+            `);
+            ventanaImpresion.document.close();
+            ventanaImpresion.print();
+        }
+
+        // Escuchar cuando las voces estén disponibles
+        if (synth.onvoiceschanged !== undefined) {
+            synth.onvoiceschanged = function() {
+                // Las voces ya están cargadas
+            };
+        }
+
+        // Función para validar número de celular chileno
+        function validarCelularChileno(celular) {
+            const regex = /^(\+56|56)?[\s-]?[9][0-9]{8}$/;
+            return regex.test(celular.replace(/\s/g, ''));
+        }
+
+        // Agregar validación en tiempo real
+        document.getElementById('celularJugador').addEventListener('input', function(e) {
+            const valor = e.target.value;
+            if (valor && !validarCelularChileno(valor)) {
+                e.target.style.borderColor = '#ff4757';
+            } else {
+                e.target.style.borderColor = '#ddd';
+            }
+        });
+
+        // Función para formatear números de celular
+        function formatearCelular(celular) {
+            const limpio = celular.replace(/\D/g, '');
+            if (limpio.startsWith('569')) {
+                return '+56 9 ' + limpio.substr(3, 4) + ' ' + limpio.substr(7, 4);
+            } else if (limpio.startsWith('56')) {
+                return '+56 ' + limpio.substr(2, 1) + ' ' + limpio.substr(3, 4) + ' ' + limpio.substr(7, 4);
+            }
+            return celular;
+        }
+
+        // Auto-formatear celular al perder el foco
+        document.getElementById('celularJugador').addEventListener('blur', function(e) {
+            if (e.target.value) {
+                e.target.value = formatearCelular(e.target.value);
+            }
+        });
+
+        // Función para manejar teclas durante el sorteo
+        document.addEventListener('keydown', function(e) {
+            if (e.code === 'Space' && document.getElementById('sorteo').classList.contains('active')) {
+                e.preventDefault();
+                if (sorteoEnCurso) {
+                    detenerSorteo();
+                } else {
+                    iniciarSorteo();
+                }
+            }
+        });
+
+        // Prevenir que se cierre accidentalmente la página durante el sorteo
+        window.addEventListener('beforeunload', function(e) {
+            if (sorteoEnCurso) {
+                e.preventDefault();
+                e.returnValue = '';
+                return '¿Está seguro de que desea salir? El sorteo está en curso.';
+            }
+        });
+
+        // Seguridad adicional: verificar sesión periódicamente
+        setInterval(() => {
+            if (sesionIniciada && !localStorage.getItem('sesionSorteo')) {
+                alert('Su sesión ha expirado. Será redirigido al login.');
+                cerrarSesion();
+            }
+        }, 60000); // Verificar cada minuto
+
+        console.log('🎱 Sistema de Sorteo de Cartones v1.0');
+        console.log('✅ Aplicación inicializada correctamente');
+        console.log('🔐 Sistema de autenticación activo');
+        console.log('📝 Seriales válidos configurados');
+    </script>
+</body>
+</html>
